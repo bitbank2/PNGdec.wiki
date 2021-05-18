@@ -6,19 +6,24 @@ This is the entire class definition for PNG:<br>
 ```C
 class PNG {
   public:
-    int open(uint8_t *pData, int iDataSize, PNG_DRAW_CALLBACK *pfnDraw);
+    int openRAM(uint8_t *pData, int iDataSize, PNG_DRAW_CALLBACK *pfnDraw);
+    int openFLASH(uint8_t *pData, int iDataSize, PNG_DRAW_CALLBACK *pfnDraw);
     int open(char *szFilename, PNG_OPEN_CALLBACK *pfnOpen, PNG_CLOSE_CALLBACK *pfnClose, PNG_READ_CALLBACK *pfnRead, PNG_SEEK_CALLBACK *pfnSeek, PNG_DRAW_CALLBACK *pfnDraw);
     void close();
-    void reset();
-    void begin(int iEndian);
-    int decode();
+    int decode(void *pUser, int iOptions);
     int getWidth();
     int getHeight();
+    int getBpp();
+    int hasAlpha();
+    uint32_t getTransparentColor();
+    int isInterlaced();
+    uint8_t * getPalette();
+    int getPixelType();
     int getLastError();
     int getBufferSize();
-    uint8_t *setBuffer(uint8_t *pBuffer);
-    uint8_t *getFrameBuf();
-    int getPixelType();
+    uint8_t *getBuffer();
+    void setBuffer(uint8_t *pBuffer);
+    void getLineAsRGB565(PNGDRAW *pDraw, uint16_t *pPixels, int iEndianness, uint32_t u32Bkgd);
 
   private:
     PNGIMAGE _png;
