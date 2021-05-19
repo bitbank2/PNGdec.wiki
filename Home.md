@@ -33,38 +33,27 @@ class PNG {
 The class is basically a C++ wrapper of C code which does all of the actual work. The PNGIMAGE structure is kept private, but is passed as a pointer to the 'worker' functions. This makes it easy to lift out the C code if you want to use it in a pure C project. Here are details of each method:<br>
 <br>
 **open()**<br>
-There are two versions of the open method - one for PNG images in memory and another for images coming from a file. Both return 1 for success, 0 for failure. The success or failure depends not just on the file successfully opening, but also on the PNG image file being parsed a little to gather the size and options. Once this function returns successfully, you can use `getWidth()` and `getHeight()`.<br>
+There are three versions of the open method - two for PNG images in memory (RAM & FLASH) and another for images coming from a file. All return 0 (PNG_SUCCESS) for success, non-0 for failure (see error codes). The success or failure depends not just on the file successfully opening, but also on the PNG image file header being parsed to gather the size and options. Once this function returns successfully, you can use `getWidth()`, `getHeight()`, etc. The PNG_DRAW_CALLBACK is optional; if you provide your own full sized image buffer with `setBuffer()` then the decoded image will be written to that buffer, if not, you need to provide a callback function to receive the pixels line by line.<br>
 <br>
 **close()**<br>
 You can call this any time to close the file handle associated with your PNG image. For PNG files coming from memory, this has no effect.<br>
 <br>
-**playFrame()**<br>
-This method decodes the current frame, updates the internal file pointer to the start of the next frame and return 1 if there are additional frames to decode or 0 if the last frame has just been decoded. You can optionally have the AnimatedGIF code manage the timing of the frames by setting bSync to true. For example, if the GIF file frameDelay is set to 100ms (10 FPS) and it takes 20ms to decode+display the frame, bSync set to true will wait for the other 80ms to pass. If you want to draw frames as fast as possible or manage the timing in your code, set bSync to false. The delayMilliseconds parameter (optional - set to NULL to ignore) will return the number of milliseconds the frame is to be displayed. Each frame can have a unique delay value.<br>
-It's important to understand the each frame in a GIF animation only has to contain the changed pixels. In other words, if you want to jump forwards or backwards by N frames, you would have to re-decode the entire sequence from the start. This is why I don't offer a method to let you navigate the frames except in a forward direction, one at a time.<br>
-<br>
+**decode(void *pPrivate, int iOptions)**<br>
+This method decodes the image. Once the file is successfully opened, this can be called multiple times in a row without needing to re-open the file. The pPrivate parameter allows you to pass a pointer to a private structure to your PNGDRAW callback function. This can be useful to pass info like image centering offsets or background colors. The only option available at the moment is to enable or disable the internal Adler32 CRC checking used during the zlib inflate() process. If you know your data is good, disabling that check can speed up the decoder by 10-20%.<br>
 **getWidth()**<br>
 Returns the width in pixels. This can be called any time after a successful open().<br>
 <br>
 **getHeight()**<br>
 Returns the height in pixels. This can be called any time after a successful open().<br>
 <br>
-**allocFrameBuf(GIF_ALLOC_CALLBACK *pfnAlloc)**<br>
-If your MCU/System has enough RAM to hold the entire canvas image, use this option to simplify and potentially speed up the drawing. By allocating a buffer, you allow the disposal options and transparent pixels to be drawn internally and then the draw function only needs to display the pixels instead of doing lower level operations on them. You provide a simple callback function that can allocate a block of memory.<br>
+**int getBufferSize()**<br>
+Returns the size in bytes of the required buffer to hold the uncompressed image. It's up to the caller to allocate and free this memory. After getting the required size and allocating the memory, pass the pointer to the PNG class with the setBuffer() method.<br>
 <br>
-**freeFrameBuf(GIF_FREE_CALLBACK *pfnFree)**<br>
-When you're finished decoding the current image, this will free the internal buffer.<br>
-<br>
-**getFrameBuf()**<br>
-Returns the internal pointer to the canvas image. If you don't want to draw the GIF line by line, then after decoding a frame, this pointer will point to the start of the entire frame. You must successfully call allocFrameBuf() before using this.<br>
-<br>
-**setDrawType(int iDrawType)**<br>
-Another option to simplify the GIF_DRAW_CALLBACK code. By default, the pixels passed to the draw callback are 'raw' in that they need to be translated through the current palette. Call this function with GIF_DRAW_COOKED to have the AnimatedGIF library do the palette translation for you and then the draw function will get pixels read to send to the display. This option is only available when allocFrameBuf() has been called successfully because it requires more memory.<br>
+**uint8_t *getBuffer()**<br>
+Returns the pointer previously set with setBuffer() or NULL if there is none.<br>
 <br>
 **getLastError()**<br>
-Returns the last error or 0 (GIF_SUCCESS) if there was none. See AnimatedGIF.h for a list of error codes<br>
-<br>
-**getInfo(GIFINFO *pINFO)**<br>
-Returns information about animated sequences (see structure below). This function may take a long time to return depending on the size of the file and if it's stored on a slow media such as a SDCard.<br>
+Returns the last error or 0 (PNG_SUCCESS) if there was none. See PNGdec.h for a list of error codes<br>
 <br>
 
 ## The Callback Functions
@@ -95,8 +84,6 @@ typedef void * (PNG_OPEN_CALLBACK)(char *szFilename, int32_t *pFileSize);
 typedef void (PNG_CLOSE_CALLBACK)(void *pHandle);
 typedef int32_t (PNG_READ_CALLBACK)(PNGFILE *pFile, uint8_t *pBuf, int32_t iLen);
 typedef int32_t (PNG_SEEK_CALLBACK)(PNGFILE *pFile, int32_t iPosition);
-typedef void * (PNG_ALLOC_CALLBACK)(uint32_t iSize);
-typedef void (PNG_FREE_CALLBACK)(void *buffer);
 ```
 
 The challenge with the file system callbacks is that file access on Arduino is usually not associated with a simple file handle, but with a C++ class. In order to manage this in a generic way that will work for all possible systems, the PNGdec class holds onto a `void *` pointer which you would like use to hold a class pointer. Let's look at the PNG_CLOSE_CALLBACK function I wrote for the Arduino SD library to understand how this is done:<br>
