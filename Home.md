@@ -23,7 +23,7 @@ class PNG {
     int getBufferSize();
     uint8_t *getBuffer();
     void setBuffer(uint8_t *pBuffer);
-    void getAlphaMask(PNGDRAW *pDraw, uint8_t *pMask);
+    void getAlphaMask(PNGDRAW *pDraw, uint8_t *pMask, uint8_t ucThreshold);
     void getLineAsRGB565(PNGDRAW *pDraw, uint16_t *pPixels, int iEndianness, uint32_t u32Bkgd);
 
   private:
@@ -78,8 +78,8 @@ Returns the pointer previously set with setBuffer() or NULL if there is none.<br
 **void setBuffer(uint8_t *pImage)**<br>
 Sets the buffer which will be used to receive the decoded image. Get the necessary size in bytes by first calling getBufferSize().<br>
 <br>
-**void getAlphaMask(PNGDRAW *pDraw, uint8_t *pMask)**<br>
-For images with an alpha channel, this function allows you to create a 1-bit per pixel mask (1=opaque, 0=transparent). Opaque is for pixels with an alpha value > 127. This function allows you to pass the mask inside the PNGDraw callback to the Adafruit_GFX drawBitmap function which will skip drawing pixels on SPI LCD displays where the mask is 0.<br>
+**void getAlphaMask(PNGDRAW *pDraw, uint8_t *pMask, uint8_t ucThreshold)**<br>
+For images with an alpha channel, this function allows you to create a 1-bit per pixel mask (1=opaque, 0=transparent). Opaque is for pixels with an alpha value >= ucThreshold. This function is meant to be called inside the PNGDraw callback to create a mask compatible with the Adafruit_GFX drawBitmap function. With the mask, it can skip drawing pixels on SPI LCD displays where the mask is 0.<br>
 <br>
 **void getLineAsRGB565(PNGDRAW *pDraw, uint16_t *pPixels, int iEndianness, uint32_t u32Bkgd)**<br>
 This function is meant to be called from within the PNG_DRAW_CALLBACK function. It simplifies the task of converting the native pixel format into RGB565 pixels. You must supply it with a buffer large enough for sizeof(uint16_t) * image_width bytes. You may request little or big endian pixels. To provide some flexibility with alpha images, you may optionally provide a RBGA888 color to be mixed as a background color. This color should be set to -1 (0xffffffff) to disable color mixing.<br>
