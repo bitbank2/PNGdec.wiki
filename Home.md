@@ -40,7 +40,15 @@ There are three versions of the open method - two for PNG images in memory (RAM 
 You can call this any time to close the file handle associated with your PNG image. For PNG files coming from memory, this has no effect.<br>
 <br>
 **int decode(void *pPrivate, int iOptions)**<br>
-This method decodes the image. Once the file is successfully opened, this can be called multiple times in a row without needing to re-open the file. The pPrivate parameter allows you to pass a pointer to a private structure to your PNGDRAW callback function. This can be useful to pass info like image centering offsets or background colors. The only option available at the moment is to enable or disable the internal Adler32 CRC checking used during the zlib inflate() process. If you know your data is good, disabling that check can speed up the decoder by 10-20%. The pixels written into the bitmap buffer and passed to the PNGDRAW callback are in the native format encoded in the file. In other words, if the file was written as truecolor+alpha then each pixel will be a 32-bit value consisting of RGBA bytes. A method is provided to convert the native format into RGB565 output for simplifying the output to LCD displays (see getLineAsRGB565 below).<br>
+This method decodes the image. Once the file is successfully opened, this can be called multiple times in a row without needing to re-open the file. The pPrivate parameter allows you to pass a pointer to a private structure to your PNGDRAW callback function. This can be useful to pass info like image centering offsets or background colors. The pixels decoded into the bitmap buffer and passed to the PNGDRAW callback are in the native format encoded by the file. In other words, if the file was written as truecolor+alpha then each pixel will be a 32-bit value consisting of RGBA bytes. A method is provided to convert the native format into RGB565 output for simplifying the output to LCD displays (see getLineAsRGB565 below).<br>
+The iOptions parameter currently supports two options:<br>
+PNG_CHECK_CRC<br>
+-------------<br>
+Enables the internal Adler32 CRC checking used during the zlib inflate() process. If you know your data is good, disabling that check can speed up the decoder by 10-20%.<br>
+<br>
+PNG_FAST_PALETTE<br>
+----------------<br>
+Enables a faster RGB565 palette lookup. The fast palette lookup is only for indexed (palette) color images and will reserve 512 bytes of the internal pixel buffer to create a fast RGB565 lookup table used in the getLineAsRGB565() function. That means there are 512 fewer bytes for decoding the current and reference lines (5120 bytes are reserved for this by default).<br>
 <br>
 **int getWidth()**<br>
 Returns the width in pixels. This can be called any time after a successful open().<br>
