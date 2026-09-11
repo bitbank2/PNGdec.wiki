@@ -14,6 +14,7 @@ class PNG {
     int getWidth();
     int getHeight();
     int getBpp();
+    char *getComment();
     int hasAlpha();
     uint32_t getTransparentColor();
     int isInterlaced();
@@ -58,6 +59,9 @@ Returns the height in pixels. This can be called any time after a successful ope
 <br>
 **int getBpp()**<br>
 Returns the number of bits per color stimulus (not necessarily per pixel). For example, for a 'truecolor' image with 24-bits per RGB pixel, this will return 8.<br>
+<br>
+**char *getComment()**<br>
+Returns a pointer to the comment/description string from the tEXt chunk if present. If not present, it will return NULL. The default size limit is set to 128 bytes, but can be changed by defining the C macro PNG_COMMENT_SIZE.<br>
 <br>
 **int hasAlpha()**<br>
 Returns true (1) if the image has an alpha channel or alpha information in the palette or a transparent color is defined.<br>
